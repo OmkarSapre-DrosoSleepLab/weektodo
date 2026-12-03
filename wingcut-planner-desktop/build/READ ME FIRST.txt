@@ -1,0 +1,27 @@
+Wing-Cut Sleep Planner - installing on your Mac
+==============================================
+
+1. Drag "Wing-Cut Sleep Planner" onto the "Applications" folder in this window.
+
+2. Open your Applications folder and double-click Wing-Cut Sleep Planner.
+
+This app is not registered with Apple, so the first time you open it macOS
+will refuse and show a warning. To allow it:
+
+  - Open System Settings > Privacy & Security, scroll down, and click
+    "Open Anyway" next to the message about Wing-Cut Sleep Planner.
+    Then confirm with "Open Anyway" and your password.
+
+  - If macOS instead says the app "is damaged and can't be opened",
+    open the Terminal app, paste this line, press Return, then open
+    the app again:
+
+      xattr -cr "/Applications/Wing-Cut Sleep Planner.app"
+
+You only need to do this once.
+
+Your data
+---------
+Your batches, tasks and protocol template are saved on this Mac, inside the
+app's own storage. They are separate from the web version on claude.ai.
+Use "Export CSV" to get a copy of your schedule for Excel.

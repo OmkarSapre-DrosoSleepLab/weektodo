@@ -1,0 +1,16 @@
+{
+  "name": "wingcut-sleep-planner",
+  "productName": "Wing-Cut Sleep Planner",
+  "version": "1.0.0",
+  "description": "Weekly planner for Drosophila wing-cut sleep experiments",
+  "main": "app/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "node build/build-mac.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "18.3.6",
+    "electron": "33.2.1"
+  }
+}

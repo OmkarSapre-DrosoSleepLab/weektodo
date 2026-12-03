@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8a7a"/><stop offset="1" stop-color="#17574d"/></linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity=".28"/></filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <g filter="url(#sh)">
+    <rect x="200" y="235" width="624" height="560" rx="56" fill="#f7faf9"/>
+  </g>
+  <path d="M200 291a56 56 0 0 1 56-56h512a56 56 0 0 1 56 56v74H200z" fill="#c2410c"/>
+  <rect x="300" y="195" width="34" height="96" rx="17" fill="#e4ebe9"/>
+  <rect x="690" y="195" width="34" height="96" rx="17" fill="#e4ebe9"/>
+  <g fill="#d3dad8">
+    <rect x="250" y="410" width="62" height="62" rx="12"/><rect x="332" y="410" width="62" height="62" rx="12"/><rect x="414" y="410" width="62" height="62" rx="12"/><rect x="496" y="410" width="62" height="62" rx="12"/><rect x="578" y="410" width="62" height="62" rx="12"/><rect x="660" y="410" width="62" height="62" rx="12"/>
+    <rect x="250" y="492" width="62" height="62" rx="12"/><rect x="332" y="492" width="62" height="62" rx="12"/>
+  </g>
+  <g fill="#1f6f62">
+    <rect x="250" y="410" width="62" height="62" rx="12"/><rect x="332" y="410" width="62" height="62" rx="12"/><rect x="414" y="410" width="62" height="62" rx="12"/>
+  </g>
+  <!-- fly wing with a clipped tip, on the calendar -->
+  <g transform="translate(560 640) rotate(-18)">
+    <path d="M-170 10 C-120 -70 40 -95 150 -55 L150 55 C40 85 -120 70 -170 10 Z" fill="#cfe3f1" stroke="#2563a6" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M-150 10 C-60 -10 60 -15 150 -10 M-120 25 C-40 40 60 45 150 30 M-60 -30 C-10 -5 40 20 70 70 M10 -50 C40 -20 70 15 95 62" fill="none" stroke="#2563a6" stroke-width="8" stroke-linecap="round"/>
+    <line x1="150" y1="-85" x2="150" y2="85" stroke="#c2410c" stroke-width="12" stroke-dasharray="20 14" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,535 @@
+<title>Wing-Cut Sleep Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: lab-week board. Header + week nav, a 7-day grid of protocol steps, then batches and the protocol template side by side. */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --surface-2:#e8eceb; --line:#d3dad8; --fg:#17201e; --muted:#5b6a66;
+  --accent:#1f6f62; --accent-fg:#ffffff; --accent-soft:#d6ebe6; --warn:#b4540f; --warn-soft:#fbe7d6; --ok:#2f7d3a;
+  --k-collect:#5a6fb0; --k-wingcut:#c2410c; --k-recover:#8a7a2a; --k-load:#1f6f62; --k-baseline:#6b5aa8; --k-record:#2563a6; --k-unload:#9a3d6b; --k-analyse:#3f7d3a; --k-other:#6b7672;
+  --b1:#1f6f62; --b2:#c2410c; --b3:#2563a6; --b4:#9a3d6b; --b5:#8a7a2a; --b6:#6b5aa8;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Figtree", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121816; --surface:#1a2220; --surface-2:#232d2a; --line:#33403c; --fg:#e4ebe9; --muted:#97a6a1;
+  --accent:#5cc2ad; --accent-fg:#0d1513; --accent-soft:#1d3a34; --warn:#f0a060; --warn-soft:#3a2716; --ok:#7cc98a;
+  --k-collect:#8b9ee0; --k-wingcut:#f28b54; --k-recover:#cdbb62; --k-load:#5cc2ad; --k-baseline:#a796e0; --k-record:#6aa7e8; --k-unload:#de82b0; --k-analyse:#7cc98a; --k-other:#a2ada9;
+  --b1:#5cc2ad; --b2:#f28b54; --b3:#6aa7e8; --b4:#de82b0; --b5:#cdbb62; --b6:#a796e0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121816; --surface:#1a2220; --surface-2:#232d2a; --line:#33403c; --fg:#e4ebe9; --muted:#97a6a1;
+  --accent:#5cc2ad; --accent-fg:#0d1513; --accent-soft:#1d3a34; --warn:#f0a060; --warn-soft:#3a2716; --ok:#7cc98a;
+  --k-collect:#8b9ee0; --k-wingcut:#f28b54; --k-recover:#cdbb62; --k-load:#5cc2ad; --k-baseline:#a796e0; --k-record:#6aa7e8; --k-unload:#de82b0; --k-analyse:#7cc98a; --k-other:#a2ada9;
+  --b1:#5cc2ad; --b2:#f28b54; --b3:#6aa7e8; --b4:#de82b0; --b5:#cdbb62; --b6:#a796e0; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:1.7rem} h2{font-size:1.2rem} h3{font-size:1rem}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 12px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+.btn.small{padding:4px 9px;font-size:.85rem}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:var(--surface-2)}
+
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+.brand p{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:.8rem;color:var(--muted)}
+
+.weeknav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;justify-content:space-between}
+.weeknav .range{font-family:var(--f-display);font-size:1.15rem;font-weight:600}
+.weeknav .group{display:flex;gap:6px;align-items:center}
+
+.banner{border-radius:var(--r);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.banner.warn{background:var(--warn-soft);color:var(--fg);border:1px solid var(--warn)}
+.banner.info{background:var(--accent-soft);border:1px solid var(--accent)}
+.banner ul{margin:4px 0 0;padding-left:18px}
+
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.day{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;min-height:260px}
+.day:last-child{border-right:0}
+.day.weekend .dhead{background:var(--surface-2)}
+.dhead{padding:8px 10px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.dhead .dname{font-weight:600}
+.dhead .dnum{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.day.today .dhead{background:var(--accent);color:var(--accent-fg)}
+.day.today .dhead .dnum{color:var(--accent-fg)}
+.items{display:flex;flex-direction:column;gap:6px;padding:8px;flex:1}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:start;padding:7px 8px;border-radius:6px;background:var(--surface-2);border-left:4px solid var(--bc,var(--line))}
+.item input[type=checkbox]{margin:3px 0 0;width:16px;height:16px;accent-color:var(--accent)}
+.item .t{font-size:.88rem;overflow-wrap:anywhere}
+.item.done .t{text-decoration:line-through;color:var(--muted)}
+.item .meta{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:.75rem;color:var(--muted)}
+.item .del{grid-column:2;justify-self:start}
+.kind{display:inline-block;font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:1px 6px;border-radius:4px;color:var(--surface);background:var(--kc,var(--k-other))}
+.addtask{padding:0 8px 8px}
+.addtask input{width:100%;border:1px dashed var(--line);background:transparent;border-radius:6px;padding:5px 8px;font-size:.85rem}
+.addtask input:focus{border-style:solid}
+.empty-day{font-size:.8rem;color:var(--muted);padding:4px 2px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.wide{grid-column:1/-1}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 9px;width:100%}
+.field textarea{min-height:60px;resize:vertical}
+.formactions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.preview{grid-column:1/-1;font-size:.85rem;background:var(--surface-2);border-radius:6px;padding:10px 12px}
+.preview ol{margin:6px 0 0;padding-left:20px;columns:2 260px;column-gap:24px}
+
+.batches{display:flex;flex-direction:column;gap:12px}
+.batch{border:1px solid var(--line);border-left:6px solid var(--bc);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.batch.example{border-style:dashed}
+.bhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:baseline}
+.bhead h3{font-size:1.05rem}
+.facts{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.85rem}
+.facts b{font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--bc)}
+.timeline{display:flex;gap:2px;overflow-x:auto;padding-bottom:2px}
+.tl{flex:1 0 22px;min-width:22px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tl .sq{width:100%;height:14px;border-radius:3px;background:var(--kc);opacity:.35}
+.tl.done .sq{opacity:1}
+.tl.today .sq{outline:2px solid var(--fg);outline-offset:1px}
+.tl .dd{font-family:var(--f-mono);font-size:.62rem;color:var(--muted)}
+.bactions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface-2)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.ok{color:var(--ok)}
+.notes textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 9px;min-height:54px;resize:vertical}
+
+.tpl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tplwrap{overflow-x:auto}
+.tpl th{text-align:left;font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}
+.tpl td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tpl input,.tpl select{border:1px solid var(--line);background:var(--bg);border-radius:5px;padding:4px 6px;width:100%}
+.tpl input.num{width:58px}
+.tpl td.title{min-width:200px}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.confirm{display:inline-flex;gap:6px;align-items:center;font-size:.85rem}
+
+@media (max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){
+  .week{grid-template-columns:minmax(0,1fr)}
+  .day{border-right:0;border-bottom:1px solid var(--line);min-height:0}
+  .day:last-child{border-bottom:0}
+}
+@media (prefers-reduced-motion:no-preference){.bar span{transition:width .25s ease}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Wing-Cut Sleep Planner</h1>
+      <p>Start a batch of flies and every protocol step lands on the right day, from collection through DAM recording to analysis.</p>
+    </div>
+    <div class="toolbar">
+      <span class="status" id="status">Loading…</span>
+      <button class="btn" id="exportBtn" type="button" hidden>Export CSV</button>
+      <button class="btn primary" id="newBtn" type="button">+ New batch</button>
+    </div>
+  </header>
+
+  <section class="panel" id="newPanel" hidden aria-labelledby="newTitle">
+    <div class="panel-head"><h2 id="newTitle">New batch</h2><span class="muted">Steps are scheduled from Day 0, the collection day.</span></div>
+    <form class="grid" id="newForm" autocomplete="off">
+      <div class="field"><label class="label" for="f-name">Batch name</label><input id="f-name" required></div>
+      <div class="field"><label class="label" for="f-geno">Genotype / line</label><input id="f-geno" placeholder="e.g. Canton-S, w1118"></div>
+      <div class="field"><label class="label" for="f-sex">Sex</label><select id="f-sex"><option>Males</option><option>Females</option><option>Both</option></select></div>
+      <div class="field"><label class="label" for="f-n">Flies (wing-cut / control)</label><input id="f-n" placeholder="e.g. 32 / 32"></div>
+      <div class="field"><label class="label" for="f-mon">DAM monitors</label><input id="f-mon" placeholder="e.g. M3, M4"></div>
+      <div class="field"><label class="label" for="f-start">Day 0 (collection date)</label><input id="f-start" type="date" required></div>
+      <div class="field wide"><label class="label" for="f-notes">Notes</label><textarea id="f-notes" placeholder="Incubator, LD cycle, food batch…"></textarea></div>
+      <div class="preview" id="preview"></div>
+      <div class="formactions"><button class="btn primary" type="submit">Schedule batch</button><button class="btn" type="button" id="cancelNew">Cancel</button></div>
+    </form>
+  </section>
+
+  <div id="banners" style="display:flex;flex-direction:column;gap:10px"></div>
+
+  <section aria-label="This week" style="display:flex;flex-direction:column;gap:10px">
+    <div class="weeknav">
+      <div><div class="label" id="weekNo"></div><div class="range" id="weekRange"></div></div>
+      <div class="group">
+        <button class="btn small" id="prevWk" type="button" aria-label="Previous week">← Prev</button>
+        <button class="btn small" id="todayWk" type="button">This week</button>
+        <button class="btn small" id="nextWk" type="button" aria-label="Next week">Next →</button>
+      </div>
+    </div>
+    <div class="week" id="week"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="cols">
+    <section class="panel" aria-labelledby="batchesTitle">
+      <div class="panel-head"><h2 id="batchesTitle">Batches</h2><span class="muted" id="batchCount"></span></div>
+      <div class="batches" id="batches"></div>
+    </section>
+    <section class="panel" aria-labelledby="tplTitle">
+      <div class="panel-head"><h2 id="tplTitle">Protocol template</h2><button class="btn small" id="resetTpl" type="button">Reset to default</button></div>
+      <p class="muted" style="margin:0;font-size:.88rem">Each step starts on a day counted from Day 0 and can run for several days. Changes apply to batches you schedule from now on. Monitors count as busy from the <b>Load</b> step to the <b>Unload</b> step.</p>
+      <div class="tplwrap"><table class="tpl" id="tpl"></table></div>
+      <div><button class="btn small" id="addStep" type="button">+ Add step</button></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+const KINDS={collect:"Collect",wingcut:"Wing-cut",recover:"Recovery",load:"Load DAM",baseline:"Baseline",record:"Recording",unload:"Unload",analyse:"Analysis",other:"Other"};
+const KORDER=Object.keys(KINDS);
+const DEFAULT_TEMPLATE=[
+  {day:0,len:1,kind:"collect",title:"Collect newly eclosed flies and sort by sex"},
+  {day:3,len:1,kind:"wingcut",title:"Wing-cut under CO2 (sham-anaesthetise controls)"},
+  {day:3,len:2,kind:"recover",title:"Recovery on fresh food"},
+  {day:5,len:1,kind:"load",title:"Load flies into DAM tubes and start monitors"},
+  {day:6,len:2,kind:"baseline",title:"Baseline sleep: check monitors and incubator"},
+  {day:8,len:3,kind:"record",title:"Sleep recording: check monitors and incubator"},
+  {day:11,len:1,kind:"unload",title:"Unload flies and export DAM data"},
+  {day:12,len:1,kind:"analyse",title:"Analyse sleep (5-min inactivity bouts)"}
+];
+const LS_KEY="wingcut-planner-v1";
+const BCOLORS=6;
+
+// ---------- dates ----------
+const pad=n=>String(n).padStart(2,"0");
+const toStr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return toStr(d)};
+const today=()=>toStr(new Date());
+const diffDays=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const monday=s=>{const d=parse(s);const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return toStr(d)};
+const fmt=(s,o)=>parse(s).toLocaleDateString("en-GB",o);
+const isoWeek=s=>{const d=parse(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/864e5-3+((w1.getDay()+6)%7))/7)};
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+// ---------- state ----------
+let state={v:1,template:clone(DEFAULT_TEMPLATE),cohorts:[],tasks:[],nextColor:0};
+let weekStart=monday(today());
+let docRef=null, saving=false, dirty=false, saveTimer=null, storeMode="browser";
+let pendingDelete=null;
+function clone(x){return JSON.parse(JSON.stringify(x))}
+
+function buildSteps(template,start){
+  const steps=[];
+  template.forEach(t=>{
+    const len=Math.max(1,parseInt(t.len,10)||1);
+    for(let i=0;i<len;i++){
+      steps.push({id:uid(),date:addDays(start,(parseInt(t.day,10)||0)+i),day:(parseInt(t.day,10)||0)+i,kind:t.kind,
+        title:len>1?t.title+" (day "+(i+1)+" of "+len+")":t.title,done:false});
+    }
+  });
+  steps.sort((a,b)=>a.day-b.day||KORDER.indexOf(a.kind)-KORDER.indexOf(b.kind));
+  return steps;
+}
+function exampleCohort(){
+  const start=addDays(today(),-4);
+  const steps=buildSteps(DEFAULT_TEMPLATE,start);
+  steps.forEach(s=>{if(s.date<today())s.done=true});
+  return {id:"example",example:true,name:"Example batch",genotype:"Canton-S",sex:"Males",n:"32 / 32",monitors:"M1, M2",start,notes:"This is an example. Schedule your own batch to replace it.",color:0,steps};
+}
+function serial(){return {v:1,template:state.template,cohorts:state.cohorts.filter(c=>!c.example),tasks:state.tasks,nextColor:state.nextColor}}
+function hasReal(s){return s&&((s.cohorts&&s.cohorts.length)||(s.tasks&&s.tasks.length))}
+function adopt(s){
+  state={v:1,template:Array.isArray(s.template)&&s.template.length?s.template:clone(DEFAULT_TEMPLATE),
+    cohorts:Array.isArray(s.cohorts)?s.cohorts:[],tasks:Array.isArray(s.tasks)?s.tasks:[],nextColor:s.nextColor||0};
+}
+
+function lsLoad(){try{const r=localStorage.getItem(LS_KEY);return r?JSON.parse(r):null}catch(e){return null}}
+function lsSave(){try{localStorage.setItem(LS_KEY,JSON.stringify(serial()))}catch(e){}}
+
+function persist(){
+  lsSave();
+  if(!docRef){setStatus();return}
+  dirty=true; setStatus("Saving…");
+  clearTimeout(saveTimer); saveTimer=setTimeout(flush,700);
+}
+async function flush(){
+  if(!docRef||saving||!dirty)return;
+  saving=true; dirty=false;
+  try{await docRef.set(clone(serial())); if(!dirty)setStatus();}
+  catch(e){
+    if(e&&e.code==="unavailable"){dirty=true;setTimeout(flush,1500+Math.random()*1500)}
+    else{storeMode="browser";docRef=null;setStatus("Couldn't save to your account, so changes are kept in this browser only.")}
+  }
+  saving=false; if(dirty)flush();
+}
+function setStatus(msg){
+  const el=document.getElementById("status");
+  el.textContent=msg||(storeMode==="account"?"Saved to your claude.ai account":"Saved in this browser only");
+}
+
+// ---------- DOM helper ----------
+function h(tag,attrs,...kids){
+  const el=document.createElement(tag);
+  if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;
+    if(k==="class")el.className=v;else if(k==="style")el.setAttribute("style",v);
+    else if(k.startsWith("on"))el.addEventListener(k.slice(2),v);
+    else if(k in el&&typeof v!=="string")el[k]=v; else el.setAttribute(k,v===true?"":v);}
+  kids.flat().forEach(c=>{if(c==null||c===false)return;el.append(c.nodeType?c:document.createTextNode(String(c)))});
+  return el;
+}
+const kindTag=k=>h("span",{class:"kind",style:"--kc:var(--k-"+(KINDS[k]?k:"other")+")"},KINDS[k]||"Other");
+const bcol=c=>"var(--b"+((c%BCOLORS)+1)+")";
+
+// ---------- monitors / clashes ----------
+function monitorList(s){return (s||"").split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean)}
+function occupancy(c){
+  const load=c.steps.find(s=>s.kind==="load"); const unl=[...c.steps].reverse().find(s=>s.kind==="unload");
+  if(!load)return null; return {from:load.date,to:unl?unl.date:load.date};
+}
+function clashes(){
+  const out=[]; const cs=state.cohorts.filter(c=>!c.example);
+  for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){
+    const a=cs[i],b=cs[j],oa=occupancy(a),ob=occupancy(b); if(!oa||!ob)continue;
+    const shared=monitorList(a.monitors).filter(m=>monitorList(b.monitors).includes(m)); if(!shared.length)continue;
+    // a monitor is free again the day after unloading; same-day unload/load counts as a clash
+    if(oa.from<=ob.to&&ob.from<=oa.to)out.push({a,b,shared,from:oa.from>ob.from?oa.from:ob.from,to:oa.to<ob.to?oa.to:ob.to});
+  }
+  return out;
+}
+
+// ---------- render ----------
+function render(){renderBanners();renderWeek();renderLegend();renderBatches();renderTemplate();
+  document.getElementById("exportBtn").hidden=!state.cohorts.some(c=>!c.example)&&!state.tasks.length;}
+
+function renderBanners(){
+  const box=document.getElementById("banners"); box.replaceChildren();
+  if(state.cohorts.some(c=>c.example)){
+    box.append(h("div",{class:"banner info"},
+      h("div",null,h("b",null,"You're looking at an example batch. "),"Schedule your first batch with ",h("b",null,"+ New batch"),", and the example will be removed."),
+      h("button",{class:"btn small",type:"button",onclick:()=>{state.cohorts=state.cohorts.filter(c=>!c.example);render()}},"Remove example")));
+  }
+  const cl=clashes();
+  if(cl.length){
+    box.append(h("div",{class:"banner warn",role:"status"},h("div",null,h("b",null,"DAM monitor clash"),
+      h("ul",null,cl.map(x=>h("li",null,x.a.name+" and "+x.b.name+" both need "+x.shared.join(", ")+" between "+fmt(x.from,{day:"numeric",month:"short"})+" and "+fmt(x.to,{day:"numeric",month:"short"})+"."))))));
+  }
+}
+
+function itemsFor(date){
+  const list=[];
+  state.cohorts.forEach(c=>c.steps.forEach(s=>{if(s.date===date)list.push({type:"step",c,s})}));
+  list.sort((x,y)=>KORDER.indexOf(x.s.kind)-KORDER.indexOf(y.s.kind)||x.c.name.localeCompare(y.c.name));
+  state.tasks.forEach(t=>{if(t.date===date)list.push({type:"task",t})});
+  return list;
+}
+
+function renderWeek(){
+  const wk=document.getElementById("week"); wk.replaceChildren();
+  const end=addDays(weekStart,6);
+  document.getElementById("weekRange").textContent=fmt(weekStart,{day:"numeric",month:"short"})+" – "+fmt(end,{day:"numeric",month:"short",year:"numeric"});
+  document.getElementById("weekNo").textContent="Week "+isoWeek(weekStart);
+  const td=today();
+  for(let i=0;i<7;i++){
+    const date=addDays(weekStart,i); const items=itemsFor(date);
+    const left=items.filter(x=>x.type==="step"?!x.s.done:!x.t.done).length;
+    const day=h("div",{class:"day"+(date===td?" today":"")+(i>=5?" weekend":"")},
+      h("div",{class:"dhead"},h("span",{class:"dname"},fmt(date,{weekday:"short"})+" "+fmt(date,{day:"numeric",month:"short"})),
+        h("span",{class:"dnum"},items.length?(left?left+" to do":"all done"):"")));
+    const list=h("div",{class:"items"});
+    if(!items.length)list.append(h("div",{class:"empty-day"},"Nothing scheduled"));
+    items.forEach(x=>{
+      if(x.type==="step"){
+        const {c,s}=x; const cid="cb-"+c.id+"-"+s.id;
+        list.append(h("div",{class:"item"+(s.done?" done":""),style:"--bc:"+bcol(c.color)},
+          h("input",{type:"checkbox",id:cid,checked:s.done,onchange:e=>{s.done=e.target.checked;if(!c.example)persist();render()}}),
+          h("label",{class:"t",for:cid},s.title),
+          h("div",{class:"meta"},kindTag(s.kind),h("span",null,c.name),h("span",{class:"mono"},"D"+s.day))));
+      }else{
+        const t=x.t; const cid="cb-t-"+t.id;
+        list.append(h("div",{class:"item"+(t.done?" done":"")},
+          h("input",{type:"checkbox",id:cid,checked:t.done,onchange:e=>{t.done=e.target.checked;persist();render()}}),
+          h("label",{class:"t",for:cid},t.title),
+          h("div",{class:"meta"},kindTag("other"),h("button",{class:"btn ghost small",type:"button","aria-label":"Delete task "+t.title,onclick:()=>{state.tasks=state.tasks.filter(z=>z!==t);persist();render()}},"Delete"))));
+      }
+    });
+    day.append(list);
+    day.append(h("div",{class:"addtask"},h("input",{id:"add-"+date,placeholder:"+ Add a task","aria-label":"Add a task on "+fmt(date,{weekday:"long",day:"numeric",month:"long"}),
+      onkeydown:e=>{if(e.key==="Enter"&&e.target.value.trim()){state.tasks.push({id:uid(),date,title:e.target.value.trim(),done:false});persist();render();const n=document.getElementById("add-"+date);n&&n.focus()}}})));
+    wk.append(day);
+  }
+}
+
+function renderLegend(){
+  const lg=document.getElementById("legend"); lg.replaceChildren(...KORDER.map(kindTag));
+}
+
+function renderBatches(){
+  const box=document.getElementById("batches"); box.replaceChildren();
+  const td=today(); const cl=clashes();
+  const cs=[...state.cohorts].sort((a,b)=>{
+    const fa=a.steps.every(s=>s.done),fb=b.steps.every(s=>s.done); if(fa!==fb)return fa?1:-1; return a.start<b.start?1:-1});
+  const real=state.cohorts.filter(c=>!c.example).length;
+  document.getElementById("batchCount").textContent=real?real+(real===1?" batch":" batches"):"";
+  if(!cs.length){box.append(h("p",{class:"muted",style:"margin:0"},"No batches yet. Use + New batch to schedule one."));return}
+  cs.forEach(c=>{
+    const done=c.steps.filter(s=>s.done).length, total=c.steps.length;
+    const next=c.steps.find(s=>!s.done);
+    const overdue=c.steps.filter(s=>!s.done&&s.date<td).length;
+    const myCl=cl.filter(x=>x.a===c||x.b===c);
+    const dayNow=diffDays(c.start,td);
+    const status=done===total?h("span",{class:"chip ok"},"Finished")
+      : h("span",{class:"chip"},dayNow<0?"Starts in "+(-dayNow)+(dayNow===-1?" day":" days"):"Day "+dayNow);
+    // timeline: one square per protocol day
+    const days={}; c.steps.forEach(s=>{(days[s.day]=days[s.day]||[]).push(s)});
+    const maxDay=Math.max(...c.steps.map(s=>s.day));
+    const tl=h("div",{class:"timeline","aria-hidden":"true"});
+    for(let d=0;d<=maxDay;d++){
+      const ss=days[d]||[]; const main=ss.length?ss.reduce((a,b)=>KORDER.indexOf(a.kind)<=KORDER.indexOf(b.kind)?a:b):null;
+      const date=addDays(c.start,d);
+      tl.append(h("div",{class:"tl"+(ss.length&&ss.every(s=>s.done)?" done":"")+(date===td?" today":""),title:"D"+d+" · "+fmt(date,{weekday:"short",day:"numeric",month:"short"})+(ss.length?" · "+ss.map(s=>KINDS[s.kind]).join(", "):"")},
+        h("div",{class:"sq",style:"--kc:"+(main?"var(--k-"+main.kind+")":"var(--line)")}),h("div",{class:"dd"},d)));
+    }
+    const confirming=pendingDelete===c.id;
+    const card=h("article",{class:"batch"+(c.example?" example":""),style:"--bc:"+bcol(c.color)},
+      h("div",{class:"bhead"},h("h3",null,c.name),h("div",{style:"display:flex;gap:6px;flex-wrap:wrap"},
+        overdue?h("span",{class:"chip warn"},overdue+" overdue"):null, myCl.length?h("span",{class:"chip warn"},"Monitor clash"):null, status)),
+      h("div",{class:"facts"},
+        c.genotype?h("span",null,h("b",null,"Line "),c.genotype):null,
+        h("span",null,h("b",null,"Sex "),c.sex),
+        c.n?h("span",null,h("b",null,"Flies "),c.n):null,
+        c.monitors?h("span",null,h("b",null,"Monitors "),c.monitors):null,
+        h("span",null,h("b",null,"Day 0 "),fmt(c.start,{weekday:"short",day:"numeric",month:"short",year:"numeric"}))),
+      h("div",{class:"bar",role:"progressbar","aria-valuemin":"0","aria-valuemax":String(total),"aria-valuenow":String(done),"aria-label":c.name+" progress"},h("span",{style:"width:"+(total?done/total*100:0)+"%"})),
+      h("div",{class:"facts muted"},h("span",{class:"mono"},done+"/"+total+" steps done"),
+        next?h("span",null,"Next: "+(KINDS[next.kind]||"")+" on "+fmt(next.date,{weekday:"short",day:"numeric",month:"short"})):null),
+      tl,
+      h("div",{class:"notes"},h("label",{class:"label",for:"notes-"+c.id},"Notes"),
+        h("textarea",{id:"notes-"+c.id,value:c.notes||"",placeholder:"Observations, deaths, incubator issues…",
+          oninput:e=>{c.notes=e.target.value;if(!c.example)persist()}})),
+      h("div",{class:"bactions"},
+        h("button",{class:"btn small",type:"button",onclick:()=>{weekStart=monday(next?next.date:c.start);render()}},"Show in week"),
+        h("button",{class:"btn small",type:"button","aria-label":"Move "+c.name+" one day earlier",onclick:()=>shift(c,-1)},"← 1 day"),
+        h("button",{class:"btn small",type:"button","aria-label":"Move "+c.name+" one day later",onclick:()=>shift(c,1)},"1 day →"),
+        confirming
+          ? h("span",{class:"confirm"},"Delete this batch and all its steps?",
+              h("button",{class:"btn small danger",type:"button",onclick:()=>{state.cohorts=state.cohorts.filter(z=>z!==c);pendingDelete=null;if(!c.example)persist();render()}},"Delete"),
+              h("button",{class:"btn small",type:"button",onclick:()=>{pendingDelete=null;render()}},"Keep"))
+          : h("button",{class:"btn small danger",type:"button",onclick:()=>{pendingDelete=c.id;render()}},"Delete…")));
+    box.append(card);
+  });
+}
+function shift(c,n){c.start=addDays(c.start,n);c.steps.forEach(s=>{s.date=addDays(s.date,n)});if(!c.example)persist();render()}
+
+function renderTemplate(){
+  const t=document.getElementById("tpl"); t.replaceChildren();
+  t.append(h("thead",null,h("tr",null,h("th",null,"Day"),h("th",null,"Days"),h("th",null,"Type"),h("th",null,"Step"),h("th",null,""))));
+  const tb=h("tbody");
+  state.template.forEach((s,i)=>{
+    tb.append(h("tr",null,
+      h("td",null,h("input",{class:"num mono",type:"number",min:"0",max:"120",value:String(s.day),"aria-label":"Start day for "+s.title,
+        onchange:e=>{s.day=Math.max(0,parseInt(e.target.value,10)||0);state.template.sort((a,b)=>a.day-b.day);persist();renderTemplate();renderPreview()}})),
+      h("td",null,h("input",{class:"num mono",type:"number",min:"1",max:"60",value:String(s.len),"aria-label":"Number of days for "+s.title,
+        onchange:e=>{s.len=Math.max(1,parseInt(e.target.value,10)||1);persist();renderPreview()}})),
+      h("td",null,(()=>{const sel=h("select",{"aria-label":"Type for "+s.title,onchange:e=>{s.kind=e.target.value;persist();renderPreview()}},
+        KORDER.map(k=>h("option",{value:k},KINDS[k])));sel.value=s.kind;return sel})()),
+      h("td",{class:"title"},h("input",{value:s.title,"aria-label":"Step description",onchange:e=>{s.title=e.target.value.trim()||s.title;persist();renderPreview()}})),
+      h("td",null,h("button",{class:"btn ghost small",type:"button","aria-label":"Remove step "+s.title,onclick:()=>{state.template.splice(i,1);persist();renderTemplate();renderPreview()}},"Remove"))));
+  });
+  t.append(tb);
+}
+
+// ---------- new batch ----------
+const panel=document.getElementById("newPanel");
+function openNew(){
+  const real=state.cohorts.filter(c=>!c.example).length;
+  document.getElementById("f-name").value="Batch "+(real+1);
+  document.getElementById("f-start").value=today();
+  panel.hidden=false; renderPreview(); document.getElementById("f-name").focus();
+}
+function renderPreview(){
+  if(panel.hidden)return;
+  const start=document.getElementById("f-start").value||today();
+  const steps=buildSteps(state.template,start);
+  const last=steps.length?steps[steps.length-1].date:start;
+  const pv=document.getElementById("preview");
+  pv.replaceChildren(h("div",null,h("b",null,steps.length+" steps"),", "+fmt(start,{day:"numeric",month:"short"})+" to "+fmt(last,{day:"numeric",month:"short",year:"numeric"})),
+    h("ol",null,state.template.map(t=>{const len=Math.max(1,parseInt(t.len,10)||1);const d=addDays(start,t.day);
+      return h("li",null,h("span",{class:"mono"},"D"+t.day+(len>1?"–"+(t.day+len-1):"")+" "),fmt(d,{weekday:"short",day:"numeric",month:"short"})+": "+t.title)})));
+}
+document.getElementById("newBtn").addEventListener("click",openNew);
+document.getElementById("cancelNew").addEventListener("click",()=>{panel.hidden=true});
+document.getElementById("f-start").addEventListener("change",renderPreview);
+document.getElementById("newForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const start=document.getElementById("f-start").value||today();
+  state.cohorts=state.cohorts.filter(c=>!c.example);
+  const c={id:uid(),name:document.getElementById("f-name").value.trim()||"Batch",genotype:document.getElementById("f-geno").value.trim(),
+    sex:document.getElementById("f-sex").value,n:document.getElementById("f-n").value.trim(),monitors:document.getElementById("f-mon").value.trim(),
+    start,notes:document.getElementById("f-notes").value.trim(),color:state.nextColor%BCOLORS,steps:buildSteps(state.template,start)};
+  state.nextColor=(state.nextColor+1)%BCOLORS;
+  state.cohorts.push(c);
+  ["f-geno","f-n","f-mon","f-notes"].forEach(id=>document.getElementById(id).value="");
+  panel.hidden=true; weekStart=monday(start); persist(); render();
+});
+
+document.getElementById("prevWk").addEventListener("click",()=>{weekStart=addDays(weekStart,-7);render()});
+document.getElementById("nextWk").addEventListener("click",()=>{weekStart=addDays(weekStart,7);render()});
+document.getElementById("todayWk").addEventListener("click",()=>{weekStart=monday(today());render()});
+document.getElementById("addStep").addEventListener("click",()=>{
+  const last=state.template[state.template.length-1];
+  state.template.push({day:last?last.day+last.len:0,len:1,kind:"other",title:"New step"});persist();renderTemplate();renderPreview()});
+document.getElementById("resetTpl").addEventListener("click",()=>{state.template=clone(DEFAULT_TEMPLATE);persist();renderTemplate();renderPreview()});
+
+// ---------- CSV export ----------
+let downloads=null;
+function csvCell(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+document.getElementById("exportBtn").addEventListener("click",async()=>{
+  const rows=[["Date","Weekday","Batch","Genotype","Sex","Flies","Monitors","Protocol day","Step type","Step","Done"]];
+  state.cohorts.filter(c=>!c.example).forEach(c=>c.steps.forEach(s=>rows.push([s.date,fmt(s.date,{weekday:"short"}),c.name,c.genotype,c.sex,c.n,c.monitors,s.day,KINDS[s.kind]||"Other",s.title,s.done?"Yes":"No"])));
+  state.tasks.forEach(t=>rows.push([t.date,fmt(t.date,{weekday:"short"}),"","","","","","","Other",t.title,t.done?"Yes":"No"]));
+  rows.sort((a,b)=>a===rows[0]?-1:b===rows[0]?1:a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  const csv=rows.map(r=>r.map(csvCell).join(",")).join("\r\n");
+  try{ if(!downloads)throw 0; await downloads.save({filename:"wingcut-schedule-"+today()+".csv",data:new Blob(["﻿"+csv],{type:"text/csv"})}); setStatus("CSV exported"); setTimeout(()=>setStatus(),2500);}
+  catch(e){ setStatus("Export didn't complete."); setTimeout(()=>setStatus(),3000);}
+});
+
+// ---------- boot ----------
+const cached=lsLoad();
+if(hasReal(cached)||(cached&&cached.template))adopt(cached);
+if(!hasReal(cached))state.cohorts.push(exampleCohort());
+setStatus(); render();
+
+(async()=>{
+  if(!window.claude||!window.claude.use)return;
+  try{downloads=await window.claude.use("downloads");}catch(e){}
+  let user=null,db=null;
+  try{[user,db]=await Promise.all([window.claude.use("user"),window.claude.use("db")]);}catch(e){}
+  if(!user||!db)return;
+  let id=null; try{id=await user.id()}catch(e){}
+  if(!id)return;
+  let ref; try{ref=db.doc("data/users/"+id+"/planner")}catch(e){return}
+  setStatus("Loading your batches…");
+  let timer; const timeout=new Promise((_,rej)=>{timer=setTimeout(()=>rej({code:"timeout"}),10000)});
+  try{
+    const snap=await Promise.race([ref.get(),timeout]); clearTimeout(timer);
+    docRef=ref; storeMode="account";
+    if(snap.exists&&snap.data()){
+      const remote=snap.data();
+      if(hasReal(remote)||!hasReal(cached)){adopt(remote); if(!hasReal(remote)&&!state.cohorts.length)state.cohorts.push(exampleCohort()); lsSave(); render(); setStatus();}
+      else{persist();}
+    }else if(hasReal(cached)){persist();}
+    else setStatus();
+  }catch(e){clearTimeout(timer);storeMode="browser";setStatus()}
+})();
+})();
+</script>
